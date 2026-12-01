@@ -115,8 +115,18 @@ create table if not exists public.public_slot_events (
     constraint public_slot_hour_range check (booking_hour between 0 and 23),
   is_booked boolean not null,
   updated_at timestamptz not null default now(),
-  primary key (booking_date, booking_hour)
+  constraint public_slot_events_date_hour_unique_idx
+    primary key (booking_date, booking_hour)
 );
+
+alter table public.public_slot_events
+  add column if not exists booking_date date,
+  add column if not exists booking_hour smallint,
+  add column if not exists is_booked boolean not null default false,
+  add column if not exists updated_at timestamptz not null default now();
+
+create unique index if not exists public_slot_events_date_hour_unique_idx
+on public.public_slot_events (booking_date, booking_hour);
 
 alter table public.public_slot_events enable row level security;
 

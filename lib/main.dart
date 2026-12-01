@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 bool supabaseConfigured = false;
+const websiteUrl = 'https://alnwm161-web.github.io/aldwr/';
 
 String toWhatsAppNumber(String phone) {
   final digits = phone.replaceAll(RegExp(r'\D'), '');
@@ -878,6 +880,20 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> copyWebsiteUrl() async {
+    await Clipboard.setData(const ClipboardData(text: websiteUrl));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('تم نسخ رابط الموقع')));
+  }
+
+  Future<void> shareWebsiteUrl() async {
+    await SharePlus.instance.share(
+      ShareParams(text: 'ملعب الدور\n$websiteUrl'),
+    );
+  }
+
   void showInstructions() {
     showModalBottomSheet(
       context: context,
@@ -962,6 +978,49 @@ class _HomePageState extends State<HomePage> {
                             fontSize: 28,
                             fontWeight: FontWeight.w900,
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'انسخ رابط الموقع أو شاركه',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 12,
+                          end: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: SelectableText(
+                                websiteUrl,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: Color(0xFF14532D),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'نسخ الرابط',
+                              onPressed: copyWebsiteUrl,
+                              color: const Color(0xFF14532D),
+                              icon: const Icon(Icons.copy),
+                            ),
+                            IconButton(
+                              tooltip: 'مشاركة الرابط',
+                              onPressed: shareWebsiteUrl,
+                              color: const Color(0xFF16A34A),
+                              icon: const Icon(Icons.share),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1334,7 +1393,13 @@ class _SlotCard extends StatelessWidget {
       }
     } catch (error) {
       if (!context.mounted) return;
-      final errorText = error.toString();
+      final errorText = error is PostgrestException
+          ? error.message
+          : error.toString();
+      final errorCode = error is PostgrestException ? error.code : null;
+      debugPrint(
+        'Booking failed${errorCode == null ? '' : ' ($errorCode)'}: $errorText',
+      );
       final text = errorText.contains('slot_already_booked')
           ? 'تم حجز هذه الساعة من زبون آخر قبل ثوانٍ'
           : errorText.contains('day_closed') ||
@@ -1342,7 +1407,19 @@ class _SlotCard extends StatelessWidget {
           ? 'الملعب مغلق في هذا اليوم أو الوقت'
           : errorText.contains('booking_outside_working_hours')
           ? 'الساعة خارج أوقات عمل الملعب'
-          : 'تعذر تنفيذ الحجز. تحقق من الاتصال بالإنترنت وحاول مجدداً';
+          : errorText.contains('booking_out_of_allowed_range')
+          ? 'يمكن الحجز خلال الأيام السبعة القادمة فقط'
+          : errorText.contains('working_hours_not_configured')
+          ? 'أوقات عمل الملعب غير مضبوطة، يرجى التواصل مع الإدارة'
+          : errorText.contains('not_authorized')
+          ? 'تعذر التحقق من صلاحية الحجز، يرجى التواصل مع الإدارة'
+          : errorText.contains('whatsapp_phone_required')
+          ? 'أدخل رقم الهاتف للموافقة على تذكيرات واتساب'
+          : errorText.contains('customer_name_required')
+          ? 'أدخل اسم الزبون'
+          : errorCode == null
+          ? 'تعذر تنفيذ الحجز. تحقق من الاتصال بالإنترنت وحاول مجدداً'
+          : 'تعذر تنفيذ الحجز (رمز الخطأ: $errorCode). أرسل الرمز للمسؤول';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
       onBooked();
     }
