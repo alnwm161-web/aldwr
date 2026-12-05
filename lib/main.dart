@@ -18,6 +18,12 @@ String toWhatsAppNumber(String phone) {
   return '964$digits';
 }
 
+String formatHour(int hour) {
+  final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+  final period = hour < 12 ? 'صباحًا' : 'مساءً';
+  return '$hour12:00 $period';
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const supabaseUrl = String.fromEnvironment(
@@ -394,7 +400,7 @@ class AppRepository {
       'id': 'notification-${DateTime.now().microsecondsSinceEpoch}',
       'title': 'حجز جديد',
       'message':
-          'حجز $name في ${date.day}/${date.month} الساعة ${hour.toString().padLeft(2, '0')}:00',
+          'حجز $name في ${date.day}/${date.month} الساعة ${formatHour(hour)}',
       'is_read': false,
       'created_at': DateTime.now().toIso8601String(),
     });
@@ -967,6 +973,26 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Center(
+                        child: Container(
+                          width: 156,
+                          height: 156,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: const Color(0xFFD8B45A),
+                              width: 2,
+                            ),
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset(
+                            'lib/file.jpg',
+                            fit: BoxFit.cover,
+                            semanticLabel: 'شعار ملعب الدور',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       GestureDetector(
                         onTap: handleTitleTap,
                         behavior: HitTestBehavior.opaque,
@@ -1104,13 +1130,7 @@ class _HomePageState extends State<HomePage> {
                     itemBuilder: (_, index) {
                       final date = dates[index];
                       final selected = dateKey(date) == dateKey(selectedDate);
-                      final label = index == 0
-                          ? 'اليوم'
-                          : index == 1
-                          ? 'الغد'
-                          : index == 2
-                          ? 'بعد غد'
-                          : DateFormat('EEEE', 'ar').format(date);
+                      final label = DateFormat('EEEE', 'ar').format(date);
                       return InkWell(
                         onTap: () {
                           setState(() => selectedDate = date);
@@ -1261,7 +1281,7 @@ class _SlotCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'حجز الساعة ${slot.hour.toString().padLeft(2, '0')}:00',
+                  'حجز الساعة ${formatHour(slot.hour)}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 21,
@@ -1362,7 +1382,7 @@ class _SlotCard extends StatelessWidget {
         'اسم الزبون: $bookingName\n'
         'رقم الهاتف: $bookingPhone\n'
         'اليوم: ${DateFormat('yyyy/MM/dd', 'ar').format(date)}\n'
-        'الساعة: ${slot.hour.toString().padLeft(2, '0')}:00\n'
+        'الساعة: ${formatHour(slot.hour)}\n'
         'السعر: ${settings.hourlyPrice.toStringAsFixed(0)} د.ع',
       );
 
@@ -1449,7 +1469,7 @@ class _SlotCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 58,
+            width: 90,
             height: 58,
             decoration: BoxDecoration(
               color: Colors.white,
@@ -1457,7 +1477,7 @@ class _SlotCard extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              '${slot.hour.toString().padLeft(2, '0')}:00',
+              formatHour(slot.hour),
               style: TextStyle(color: color, fontWeight: FontWeight.w900),
             ),
           ),
@@ -1934,8 +1954,8 @@ class _SettingsTab extends StatefulWidget {
 class _SettingsTabState extends State<_SettingsTab> {
   late TextEditingController price;
   late TextEditingController instructions;
-  late TextEditingController openHour;
-  late TextEditingController closeHour;
+  late int openHour;
+  late int closeHour;
   late bool open24;
   late Map<String, dynamic> weeklyHours;
   static const weekdayNames = [
@@ -1956,8 +1976,8 @@ class _SettingsTabState extends State<_SettingsTab> {
       text: settings.hourlyPrice.toStringAsFixed(0),
     );
     instructions = TextEditingController(text: settings.instructions);
-    openHour = TextEditingController(text: settings.openingHour.toString());
-    closeHour = TextEditingController(text: settings.closingHour.toString());
+    openHour = settings.openingHour;
+    closeHour = settings.closingHour;
     open24 = settings.isOpen24Hours;
     weeklyHours = Map<String, dynamic>.from(settings.weeklyHours);
   }
@@ -1966,8 +1986,6 @@ class _SettingsTabState extends State<_SettingsTab> {
   void dispose() {
     price.dispose();
     instructions.dispose();
-    openHour.dispose();
-    closeHour.dispose();
     super.dispose();
   }
 
@@ -2008,20 +2026,44 @@ class _SettingsTabState extends State<_SettingsTab> {
         Row(
           children: [
             Expanded(
-              child: TextField(
-                controller: openHour,
-                keyboardType: TextInputType.number,
-                enabled: !open24,
+              child: DropdownButtonFormField<int>(
+                initialValue: openHour,
                 decoration: const InputDecoration(labelText: 'ساعة الفتح'),
+                items: List.generate(
+                  24,
+                  (hour) => DropdownMenuItem(
+                    value: hour,
+                    child: Text(formatHour(hour)),
+                  ),
+                ),
+                onChanged: open24
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => openHour = value);
+                        }
+                      },
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
-                controller: closeHour,
-                keyboardType: TextInputType.number,
-                enabled: !open24,
+              child: DropdownButtonFormField<int>(
+                initialValue: closeHour,
                 decoration: const InputDecoration(labelText: 'ساعة الإغلاق'),
+                items: List.generate(
+                  24,
+                  (hour) => DropdownMenuItem(
+                    value: hour,
+                    child: Text(formatHour(hour)),
+                  ),
+                ),
+                onChanged: open24
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => closeHour = value);
+                        }
+                      },
               ),
             ),
           ],
@@ -2046,8 +2088,7 @@ class _SettingsTabState extends State<_SettingsTab> {
               subtitle: Text(
                 isClosed
                     ? 'عطلة أسبوعية'
-                    : '${dayOpen.toString().padLeft(2, '0')}:00 - '
-                          '${dayClose.toString().padLeft(2, '0')}:00',
+                    : '${formatHour(dayOpen)} - ${formatHour(dayClose)}',
               ),
               children: [
                 SwitchListTile(
@@ -2072,9 +2113,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                               24,
                               (hour) => DropdownMenuItem(
                                 value: hour,
-                                child: Text(
-                                  '${hour.toString().padLeft(2, '0')}:00',
-                                ),
+                                child: Text(formatHour(hour)),
                               ),
                             ),
                             onChanged: (value) {
@@ -2101,9 +2140,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                               24,
                               (hour) => DropdownMenuItem(
                                 value: hour,
-                                child: Text(
-                                  '${hour.toString().padLeft(2, '0')}:00',
-                                ),
+                                child: Text(formatHour(hour)),
                               ),
                             ),
                             onChanged: (value) {
@@ -2136,12 +2173,10 @@ class _SettingsTabState extends State<_SettingsTab> {
         FilledButton.icon(
           onPressed: () async {
             final hourlyPrice = double.tryParse(price.text);
-            final opening = int.tryParse(openHour.text);
-            final closing = int.tryParse(closeHour.text);
+            final opening = openHour;
+            final closing = closeHour;
             if (hourlyPrice == null ||
                 hourlyPrice < 0 ||
-                opening == null ||
-                closing == null ||
                 opening < 0 ||
                 opening > 23 ||
                 closing < 0 ||
@@ -2233,7 +2268,7 @@ class _HolidaysTab extends StatelessWidget {
                     24,
                     (hour) => DropdownMenuItem(
                       value: hour,
-                      child: Text('${hour.toString().padLeft(2, '0')}:00'),
+                      child: Text(formatHour(hour)),
                     ),
                   ),
                   onChanged: (value) {
@@ -2255,7 +2290,7 @@ class _HolidaysTab extends StatelessWidget {
                     24,
                     (hour) => DropdownMenuItem(
                       value: hour,
-                      child: Text('${hour.toString().padLeft(2, '0')}:00'),
+                      child: Text(formatHour(hour)),
                     ),
                   ),
                   onChanged: (value) {
@@ -2524,7 +2559,7 @@ class _RecurringTabState extends State<_RecurringTab> {
                     24,
                     (value) => DropdownMenuItem(
                       value: value,
-                      child: Text('${value.toString().padLeft(2, '0')}:00'),
+                      child: Text(formatHour(value)),
                     ),
                   ),
                   onChanged: (value) {
@@ -2709,7 +2744,7 @@ class _RecurringTabState extends State<_RecurringTab> {
                     child: ListTile(
                       title: Text(team?.name ?? 'فريق'),
                       subtitle: Text(
-                        '${weekdayNames[weekday]} ${hour.toString().padLeft(2, '0')}:00'
+                        '${weekdayNames[weekday]} ${formatHour(hour)}'
                         ' — ${rule['start_date']} إلى ${rule['end_date']}',
                       ),
                       trailing: IconButton(
@@ -2851,7 +2886,7 @@ class _BookingsTabState extends State<_BookingsTab> {
                         24,
                         (value) => DropdownMenuItem(
                           value: value,
-                          child: Text('${value.toString().padLeft(2, '0')}:00'),
+                          child: Text(formatHour(value)),
                         ),
                       ),
                       onChanged: (value) {
@@ -3006,7 +3041,7 @@ class _BookingsTabState extends State<_BookingsTab> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '${DateFormat('yyyy/MM/dd', 'ar').format(booking.date)}  ${booking.hour.toString().padLeft(2, '0')}:00',
+                                  '${DateFormat('yyyy/MM/dd', 'ar').format(booking.date)}  ${formatHour(booking.hour)}',
                                 ),
                                 Text(
                                   'الهاتف: ${booking.customerPhone}  •  المبلغ: ${booking.price.toStringAsFixed(0)} د.ع',
@@ -3062,7 +3097,7 @@ class _BookingsTabState extends State<_BookingsTab> {
                                               'الاسم: ${booking.customerName}\n'
                                               'الهاتف: ${booking.customerPhone}\n'
                                               'التاريخ: ${DateFormat('yyyy/MM/dd', 'ar').format(booking.date)}\n'
-                                              'الساعة: ${booking.hour.toString().padLeft(2, '0')}:00\n'
+                                              'الساعة: ${formatHour(booking.hour)}\n'
                                               'المبلغ: ${booking.price.toStringAsFixed(0)} د.ع';
                                           await Clipboard.setData(
                                             ClipboardData(text: details),
@@ -3266,8 +3301,7 @@ class _ReportsTabState extends State<_ReportsTab> {
             child: ListTile(
               title: Text(booking.customerName),
               subtitle: Text(
-                '${DateFormat('yyyy/MM/dd', 'ar').format(booking.date)} '
-                '${booking.hour.toString().padLeft(2, '0')}:00',
+                '${DateFormat('yyyy/MM/dd', 'ar').format(booking.date)} ${formatHour(booking.hour)}',
               ),
               trailing: Text('${booking.price.toStringAsFixed(0)} د.ع'),
             ),
