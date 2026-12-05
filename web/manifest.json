@@ -1,11 +1,11 @@
 {
-    "name": "ملعب الدور",
-    "short_name": "ملعب الدور",
+    "name": "ملعب البدور السباعي",
+    "short_name": "ملعب البدور السباعي",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#000000",
     "theme_color": "#14532D",
-    "description": "ملعب الدور السباعي - احجز موعدك بسهولة.",
+    "description": "ملعب البدور السباعي - احجز موعدك بسهولة.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="ملعب الدور"
+        android:label="ملعب البدور السباعي"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

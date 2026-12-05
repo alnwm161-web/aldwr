@@ -51,7 +51,7 @@ class MalaabAlDawrApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'ملعب الدور',
+      title: 'ملعب البدور السباعي',
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: const [
@@ -896,7 +896,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> shareWebsiteUrl() async {
     await SharePlus.instance.share(
-      ShareParams(text: 'ملعب الدور\n$websiteUrl'),
+      ShareParams(text: 'ملعب البدور السباعي\n$websiteUrl'),
     );
   }
 
@@ -988,7 +988,7 @@ class _HomePageState extends State<HomePage> {
                           child: Image.asset(
                             'lib/file.jpg',
                             fit: BoxFit.cover,
-                            semanticLabel: 'شعار ملعب الدور',
+                            semanticLabel: 'شعار ملعب البدور السباعي',
                           ),
                         ),
                       ),
@@ -997,7 +997,7 @@ class _HomePageState extends State<HomePage> {
                         onTap: handleTitleTap,
                         behavior: HitTestBehavior.opaque,
                         child: const Text(
-                          'ملعب الدور',
+                          'ملعب البدور السباعي',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
@@ -1378,7 +1378,7 @@ class _SlotCard extends StatelessWidget {
       final settings = AppRepository.instance.settings;
       final phones = AppRepository.instance.phones;
       final message = Uri.encodeComponent(
-        'ملعب الدور\n'
+        'ملعب البدور السباعي\n'
         'اسم الزبون: $bookingName\n'
         'رقم الهاتف: $bookingPhone\n'
         'اليوم: ${DateFormat('yyyy/MM/dd', 'ar').format(date)}\n'
@@ -1640,7 +1640,7 @@ class _AdminPageState extends State<AdminPage> {
       length: 7,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('لوحة إدارة ملعب الدور'),
+          title: const Text('لوحة إدارة ملعب البدور السباعي'),
           actions: [
             Stack(
               children: [
@@ -3093,7 +3093,7 @@ class _BookingsTabState extends State<_BookingsTab> {
                                       child: OutlinedButton.icon(
                                         onPressed: () async {
                                           final details =
-                                              'ملعب الدور\n'
+                                              'ملعب البدور السباعي\n'
                                               'الاسم: ${booking.customerName}\n'
                                               'الهاتف: ${booking.customerPhone}\n'
                                               'التاريخ: ${DateFormat('yyyy/MM/dd', 'ar').format(booking.date)}\n'

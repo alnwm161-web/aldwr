@@ -9,10 +9,10 @@ void main() {
     expect(formatHour(23), '11:00 مساءً');
   });
 
-  testWidgets('تعرض الشاشة الرئيسية اسم ملعب الدور', (tester) async {
+  testWidgets('تعرض الشاشة الرئيسية اسم ملعب البدور السباعي', (tester) async {
     await tester.pumpWidget(const MalaabAlDawrApp());
     await tester.pump();
 
-    expect(find.text('ملعب الدور'), findsOneWidget);
+    expect(find.text('ملعب البدور السباعي'), findsOneWidget);
   });
 }
